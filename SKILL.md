@@ -1,6 +1,6 @@
 ---
 name: notegen
-description: Compile course recordings (a screen/PPT/PDF video plus an optional classroom video showing blackboards, plus optional board photos) into ONE professor-voice, pure-text lecture note in Markdown + Word, entirely in-agent using local scripts and GPU-or-CPU Whisper ASR (no cloud API). Covers every knowledge point, every example with correct and multiple solutions, extra oral examples, emphases and grading cautions exactly once; handout rigorous statements verbatim in blockquotes; problems quoted vs solutions format-distinct; student errors omitted (correct board work kept as solution methods); source ambiguities resolved with inline reasoning. Use when the user wants 课程录屏/课堂录像/课程录音 turned into 课堂笔记/讲稿, 板书转录, 例题正解多解, or to run the notegen workflow. Triggers include notegen, 整理课堂笔记, 录屏转笔记, 板书转录, 例题正解, GPU 转写, 板书照片, 照片补全, 真实时间戳.
+description: Compile course recordings (a screen/PPT/PDF video plus an optional classroom video showing blackboards, plus optional board photos) into ONE professor-voice, pure-text lecture note in Markdown + Word, entirely in-agent using local scripts and GPU-or-CPU Whisper ASR (no cloud API). Covers every knowledge point, every example with correct and multiple solutions, extra oral examples, emphases and grading cautions exactly once; handout rigorous statements verbatim in blockquotes; problems quoted vs solutions format-distinct; student errors omitted (correct board work kept as solution methods); source ambiguities resolved with inline reasoning. Also covers fetching those recordings from 思源学堂 (lms.xjtu.edu.cn) without cookies. Use when the user wants 课程录屏/课堂录像/课程录音 turned into 课堂笔记/讲稿, 板书转录, 例题正解多解, 录播下载, or to run the notegen workflow. Triggers include notegen, 整理课堂笔记, 录屏转笔记, 板书转录, 例题正解, GPU 转写, 板书照片, 照片补全, 真实时间戳, 思源学堂, 录播下载.
 ---
 
 # notegen
@@ -28,10 +28,20 @@ this skill's directory; run scripts with `py -3.14` on Windows or `python3`
 (3.10–3.14) on macOS/Linux. **New machine? Read `references/portability.md`
 first** (copy skill, deps, model reuse, GPU/CPU, first-run check).
 
+**No recordings yet?** If the sources have to come out of 思源学堂
+(`lms.xjtu.edu.cn`), do step 0 first — see `references/lms-download.md`.
+
 ## Workflow
 
 Follow `references/workflow.md` for full detail. Condensed sequence:
 
+0. **Source acquisition (only if the videos are not on disk)**: log in to
+   `lms.xjtu.edu.cn` once, run the in-page collector to get each lesson's embed
+   JWT, then `lms_fetch.py resolve` + `lms_fetch.py fetch-manifest --camera auto`
+   (both cookie-free; presigned mp4 links live 6 days). `auto` follows the
+   per-course camera policy — math needs BOTH teacher+screen, 语文/化学 screen
+   only — never download all cameras blindly. Details, API endpoints, course
+   ids and pitfalls: `references/lms-download.md`.
 1. **Deps/model**: `py -3.14 <skill>/scripts/ensure_deps.py [--with-gpu] [--model-dir DIR]`
    (first time add `--with-gpu`; pass `--model-dir` to reuse an existing large-v3).
 2. **Probe**: `probe.py --work WORK --screen "PATH" [--teacher "PATH"]` → metadata
@@ -147,3 +157,7 @@ Follow `references/workflow.md` for full detail. Condensed sequence:
 - `references/portability.md` — using the skill on another device: what to copy,
   per-OS setup, model reuse, GPU/CPU fallback, first-run checklist.
 - `references/asr-glossary.md` — math-term ASR error→correct table + prompt guidance.
+- `references/lms-download.md` — fetching the raw recordings from 思源学堂
+  (`lms.xjtu.edu.cn`): three-layer API (lms → rms-v5 → presigned S3), the
+  in-page token collector, `lms_fetch.py resolve/fetch-manifest`, naming rules,
+  course ids, and the CORS / session-cookie / 30 s-eval pitfalls.
